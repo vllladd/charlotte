@@ -35,19 +35,19 @@ examples/
 
 ## Phase B — Bootstrapping library (pure esolang, on the reference)
 
-### Step 3 — Encoders & core recipes
+### Step 1 — Encoders & core recipes
 **Goal:** the documented constructions, as a library + a host-side generator tool.
 **Work:** `encode_char(n)` = `"e2|bh".repeat(n)++"b."`; call wrapper `en|b{f}b{z}`; concat wrapper `"e1|bb"++c++s` built by the three calls; empty = `"b"`. Emit them as esolang strings; `build-lib` command.
 **Working state:** `run` executes generated char/concat/call programs; chars beyond the source alphabet are constructible.
 **Done when:** char `n`, concat of hostile strings (`"a"++"bhi"`), and call-wrapper equivalence verified against the reference.
 
-### Step 4 — SKI data + SKI→raw + nat ops
+### Step 2 — SKI data + SKI→raw + nat ops
 **Goal:** pure SKI data structures and the easy conversion direction.
 **Work:** Church numerals, `nil`=K, `cons`=pair, booleans; SKI-list→raw fold using the concat wrapper; char→raw; discrimination of `"a"` vs `""`; nat succ/pred/match.
 **Working state:** SKI-encoded lists convert to raw strings; nat arithmetic runs.
 **Done when:** round-trip SKI→raw→(manual) matches; discrimination branches correctly.
 
-### Step 5 — raw→SKI + string ops + strictness discipline; **freeze the blessed appendix**
+### Step 3 — raw→SKI + string ops + strictness discipline; **freeze the blessed appendix**
 **Goal:** the IO-completeness milestone, and a *normative* encoding spec.
 **Work:** the enumeration generator + `str_match` (raw→SKI); `head`/`tail`/`length`/`reverse`/`append` on SKI; thunk discipline (every branch/lazy cell takes `F`) and the F-table / `Z` for recursion. **Write `spec/blessed-encodings.md` + `.json`**: exact spellings of `nil`, `cons`, `append`, `str_match`, numerals, thunks, and the generator's enumeration order — machine-readable, versioned.
 **Working state:** `reverse`, `length`, etc. work on **tiny** inputs (len ≤ 2, small chars) via honest enumeration.
@@ -58,13 +58,13 @@ examples/
 
 ## Phase C — Sugared compiler
 
-### Step 6 — Frontend: sugar → IR → F-table → thunks
+### Step 1 — Frontend: sugar → IR → F-table → thunks
 **Goal:** compile the "Writing short programs" surface language.
 **Work:** parse globals/`match`/primitives/literals → lambda IR; insert the `F` structure argument at every definition and call site; thunk `if`/`match` branches and lazy cells for strictness; binary numeral literals.
 **Working state:** `compile reverse.sugar` emits an esolang string that runs (slowly) on the reference and matches the hand-written library version.
 **Done when:** the `reverse` example compiles and produces identical output to Phase B on tiny inputs.
 
-### Step 7 — Bracket abstraction + emit + size reporting + stdlib
+### Step 2 — Bracket abstraction + emit + size reporting + stdlib
 **Goal:** compact, correct SKI output.
 **Work:** naive abstraction + η/Turner optimizations; SKI→raw emit; size report verifying `O(c^d · n log n)` (bounded arity `d`); string/char literals via binary numerals; a small sugared stdlib.
 **Working state:** sugar programs compile to compact strings; `--report-size` shows the blowup factor.
@@ -74,19 +74,19 @@ examples/
 
 ## Phase D — Optimized engine (transparent fast paths)
 
-### Step 8 — Value layer + ropes + exact `g`/`h`
+### Step 1 — Value layer + ropes + exact `g`/`h`
 **Goal:** optimized representations that can always reproduce the exact string.
 **Work:** `Value` = raw | rope | nat | closure | list | …; canonical materialization on demand; `g` via exact-string/hash; `h` as a lazy char-map; preserve strictness and divergence. No library fast paths yet.
 **Working state:** concatenation-heavy programs run fast; every value still materializes to the identical string.
 **Done when:** differential tests (optimized vs reference) pass on the whole corpus, including `g`-comparisons and `h` on optimized values.
 
-### Step 9 — Recognizer + fast paths: concat / cons / append / char-literal
+### Step 2 — Recognizer + fast paths: concat / cons / append / char-literal
 **Goal:** replace blessed constructions with host operations, *intensionally exactly*.
 **Work:** recognize the exact blessed strings (from the appendix), including dynamically-built and partially-applied forms; fast-path concat/cons/append and the `h`-loop char literal; return the exact canonical string.
 **Working state:** `reverse`/`append`/char construction run at host speed on real inputs.
 **Done when:** the **adversarial suite** passes: `g`-compare two encodings, length-leak via `"d"++enc`, `h` on a closure, partial application, dynamically concatenated primitives, and divergence preservation.
 
-### Step 10 — Fast path: `str_match` / raw↔SKI elimination + hardening + perf
+### Step 3 — Fast path: `str_match` / raw↔SKI elimination + hardening + perf
 **Goal:** remove the enumeration entirely, transparently.
 **Work:** recognize the blessed generator/converter and replace with host string ops, returning the **exact generator term** (per the appendix); hashing/consing, memoization, closure compilation; benchmarks.
 **Working state:** full string processing at host speed; the performance claim is demonstrable.
@@ -96,17 +96,17 @@ examples/
 
 ## Phase E — Polish & stretch
 
-### Step 11 — REPL, playground, examples, docs, CI
+### Step 1 — REPL, playground, examples, docs, CI
 **Goal:** usable, shareable project.
 **Work:** REPL; optional web playground; examples gallery (`cat`, `reverse`, arithmetic, a nontrivial program); full docs linking spec ↔ appendix ↔ implementation; packaging + CI running conformance + differential + adversarial suites.
 **Working state:** `pip install`, `esolang repl`, runnable examples; CI green.
 
-### Step 12 — Make the performance claim real (optional Rust core)
+### Step 2 — Make the performance claim real (optional Rust core)
 **Goal:** convincing runtime, not just source-size parity.
 **Work:** whole-program compilation of the blessed subset; optionally port the hot core to Rust (bignum + rope) behind the same CLI; benchmark against a practical baseline.
 **Working state:** compiled/blessed programs run competitively; reference still available as `--reference`.
 
-### Step 13 — (Optional) feasible pure library + fuzz + v1.0
+### Step 3 — (Optional) feasible pure library + fuzz + v1.0
 **Goal:** strengthen the thesis beyond optimizer magic.
 **Work:** a pure-esolang polynomial decomposition library (length via `"d"++s`, prefix tests via `"g"`+`e`-split) so string ops are feasible *without* fast paths; conformance fuzzing; tag v1.0.
 **Working state:** two independent working libraries (blessed-fast and pure-feasible), both verified against the reference.
