@@ -31,9 +31,34 @@ Without installing: `python -m src.cli run FILE --input FILE`
 Output is written as UTF-8 text; if the result contains chars beyond the
 Unicode range, decimal code points are printed instead.
 
+## Bootstrapping library (Step B.1)
+
+Pure-esolang constructions, generated host-side by `src/lib` and validated
+against the oracle. Each is a constant function (it ignores its input), so it
+must be run to produce its value:
+
+- `encode_char(n)` = `"e2|bh"` repeated n times ++ `"b."` — constructs char `n`
+  (any natural, even beyond the source alphabet).
+- `call(f, z)` = `en|b{f}b{z}` with `n = len(f)+1` — the call wrapper
+  `S (K f) (K z)`; running it computes `f z`.
+- `concat(c, s)` = `"e1|bb" ++ c ++ s` — raw concatenation built by the three
+  concatenation-calls; operands are never evaluated, so hostile strings are safe.
+- `empty()` = `"b"` — the empty string.
+
+```
+esolang build-lib                    # print the core recipes as esolang programs
+esolang build-lib --char 200         # also emit a char-200 encoder
+esolang build-lib --out lib/         # write each recipe as lib/NAME.txt
+esolang run lib/concat_hostile.txt   # -> abhe
+```
+
+Library functions operate on raw values (tuples of chars); `to_source` renders
+a source-spellable value back to program text.
+
 Tests: `python -m pytest` — conformance goldens for every rule run through
 **both** engines, property tests (determinism, `e`-parse uniqueness, `g`/`h`
 laws, `""`=I, `"b"`=K `""`), and differential tests (machine vs oracle on the
-corpus and on random SKI terms). All test programs halt by construction;
-non-terminating programs are never run.
+corpus and on random SKI terms, and the Step B.1 char/call/concat/empty recipes
+against the oracle). All test programs halt by construction; non-terminating
+programs are never run.
 

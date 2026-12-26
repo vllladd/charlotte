@@ -1,4 +1,6 @@
-"""CLI: esolang run FILE --input FILE; esolang trace; esolang selfcheck."""
+"""CLI: esolang run FILE --input FILE; esolang trace; esolang selfcheck;
+esolang build-lib.
+"""
 
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ from ..core.eval import parse_e
 from ..core.machine import RULE_LABELS, Machine
 from ..core.preprocess import SourceError, preprocess
 from ..core.values import String, from_str, pretty
+from ..lib.generator import build_library
 from .selfcheck import CORPUS, selfcheck
 
 
@@ -95,6 +98,28 @@ def selfcheck_cmd() -> None:
         click.echo(f"selfcheck: {total - len(failures)}/{total} cases agree", err=True)
         sys.exit(1)
     click.echo(f"selfcheck: {total}/{total} cases agree (machine == oracle)")
+
+
+@cli.command("build-lib")
+@click.option(
+    "--char", "char_n", type=click.IntRange(min=0), default=None,
+    help="Also emit a constant-function program that constructs char N.",
+)
+@click.option(
+    "--out", "out_dir", type=click.Path(file_okay=False, path_type=Path), default=None,
+    help="Write each recipe as NAME.txt in this directory (runnable via `run`).",
+)
+def build_lib_cmd(char_n: int | None, out_dir: Path | None) -> None:
+    """Emit the core bootstrapping recipes (char/call/concat/empty) as programs."""
+    recipes = build_library(char_n)
+    if out_dir is None:
+        for name, program in recipes.items():
+            click.echo(f"{name}: {program}")
+        return
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name, program in recipes.items():
+        (out_dir / f"{name}.txt").write_text(program + "\n", encoding="utf-8")
+    click.echo(f"wrote {len(recipes)} recipes to {out_dir}")
 
 
 def main() -> None:

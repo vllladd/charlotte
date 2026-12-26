@@ -16,7 +16,7 @@ test = ["pytest"]
 esolang = "src.cli.main:main"
 
 [tool.setuptools]
-packages = ["src", "src.core", "src.cli"]
+packages = ["src", "src.core", "src.cli", "src.lib"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
