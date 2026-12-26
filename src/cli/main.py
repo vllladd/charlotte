@@ -1,4 +1,4 @@
-"""CLI: esolang run FILE --input STR --fuel N."""
+"""CLI: esolang run FILE --input FILE --fuel N."""
 
 from __future__ import annotations
 
@@ -34,11 +34,14 @@ def cli() -> None:
 
 @cli.command()
 @click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
-@click.option("--input", "input_str", default="", show_default=True, help="Input string (any Unicode text).")
-@click.option("--fuel", default=DEFAULT_FUEL, show_default=True, type=int, help="Maximum number of reduction steps.")
-def run_cmd(file: Path, input_str: str, fuel: int) -> None:
+@click.option("--input", "input_file", type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="File containing the input string (any Unicode text).")
+@click.option("--fuel", default=DEFAULT_FUEL, show_default=True, type=int,
+    help="Maximum number of reduction steps.")
+def run_cmd(file: Path, input_file: str, fuel: int) -> None:
     """Run FILE on --input. A diverging program produces no output (exit 1)."""
     source = file.read_text(encoding="utf-8")
+    inp = input_file.read_text(encoding="utf-8")
     try:
         program = preprocess(source)
     except SourceError as exc:
@@ -47,7 +50,7 @@ def run_cmd(file: Path, input_str: str, fuel: int) -> None:
     # explicit machine. Until then, allow deep terms and report exhaustion.
     sys.setrecursionlimit(max(sys.getrecursionlimit(), 100_000))
     try:
-        result = run(program, from_str(input_str), fuel)
+        result = run(program, from_str(inp), fuel)
     except (FuelExhausted, RecursionError):
         click.echo("no output: fuel exhausted (divergence)", err=True)
         sys.exit(1)
