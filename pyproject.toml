@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "charlotte"
+version = "0.1.0"
+description = "Reference interpreter for the esolang where everything is a string"
+requires-python = ">=3.12"
+dependencies = ["click>=8"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+esolang = "src.cli.main:main"
+
+[tool.setuptools]
+packages = ["src", "src.core", "src.cli"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
