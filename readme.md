@@ -1,0 +1,1 @@
+Esolang where everything is a string
