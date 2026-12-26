@@ -1,10 +1,21 @@
-"""Step A.1 conformance: golden tests for every rule, malformed-e, cat, g, e0|."""
+"""Conformance goldens for every rule, malformed-e, cat, g, e0|.
+
+Every test runs twice: against the recursive oracle (Step A.1) and against
+the explicit stack machine (Step A.2), which must be behaviorally identical.
+"""
 
 import pytest
 
-from src.core import FuelExhausted, SourceError, from_str, parse_e, preprocess, run
+from src.core import FuelExhausted, SourceError, from_str, parse_e, preprocess, run, run_machine
 
 FUEL = 100_000
+
+ENGINES = {"oracle": run, "machine": run_machine}
+
+
+@pytest.fixture(params=["oracle", "machine"], autouse=True)
+def _engine(request, monkeypatch):
+    monkeypatch.setattr(request.module, "run", ENGINES[request.param])
 
 
 def prog(text: str):

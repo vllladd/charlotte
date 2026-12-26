@@ -25,3 +25,23 @@ def to_str(value: String) -> str:
 def decimal(n: int) -> String:
     """Canonical decimal representation of a natural: no leading zeros, 0 -> "0"."""
     return from_str(str(n))
+
+
+def pretty(value: String) -> str:
+    """Readable rendering of a char string: quoted, printable ASCII as-is,
+    char 0 as '.' (its source spelling), everything else as \\x{hex}."""
+    out = ['"']
+    for ch in value:
+        if ch == 0:
+            out.append(".")
+        elif ch == ord('"'):
+            out.append('\\"')
+        elif ch == ord("\\"):
+            out.append("\\\\")
+        elif 32 <= ch <= 126:
+            out.append(chr(ch))
+        else:
+            out.append(f"\\x{{{ch:x}}}")
+    out.append('"')
+    return "".join(out)
+
