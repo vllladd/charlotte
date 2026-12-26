@@ -1,4 +1,4 @@
-"""CLI: esolang run FILE --input FILE --fuel N; esolang trace; esolang selfcheck."""
+"""CLI: esolang run FILE --input FILE; esolang trace; esolang selfcheck."""
 
 from __future__ import annotations
 
@@ -7,13 +7,11 @@ from pathlib import Path
 
 import click
 
-from ..core.eval import FuelExhausted, parse_e
+from ..core.eval import parse_e
 from ..core.machine import RULE_LABELS, Machine
 from ..core.preprocess import SourceError, preprocess
 from ..core.values import String, from_str, pretty
 from .selfcheck import CORPUS, selfcheck
-
-DEFAULT_FUEL = 1_000_000
 
 
 def emit(result: String) -> None:
@@ -48,10 +46,6 @@ _input_opt = click.option(
     "--input", "input_file", type=click.Path(exists=True, dir_okay=False, path_type=Path),
     help="File containing the input string (any Unicode text). Defaults to empty input.",
 )
-_fuel_opt = click.option(
-    "--fuel", default=DEFAULT_FUEL, show_default=True, type=int,
-    help="Maximum number of reduction steps.",
-)
 
 
 @click.group()
@@ -62,34 +56,22 @@ def cli() -> None:
 @cli.command("run")
 @_program_arg
 @_input_opt
-@_fuel_opt
-def run_cmd(file: Path, input_file: Path | None, fuel: int) -> None:
-    """Run FILE on --input. A diverging program produces no output (exit 1)."""
+def run_cmd(file: Path, input_file: Path | None) -> None:
+    """Run FILE on --input. Output is produced only if the program halts."""
     program = load_program(file)
     inp = load_input(input_file)
-    try:
-        result = Machine(fuel).run(program, inp)
-    except FuelExhausted:
-        click.echo("no output: fuel exhausted (divergence)", err=True)
-        sys.exit(1)
-    emit(result)
+    emit(Machine().run(program, inp))
 
 
 @cli.command("trace")
 @_program_arg
 @_input_opt
-@_fuel_opt
-def trace(file: Path, input_file: Path | None, fuel: int) -> None:
+def trace(file: Path, input_file: Path | None) -> None:
     """Show each reduction step of FILE on --input."""
     program = load_program(file)
     inp = load_input(input_file)
-    machine = Machine(fuel, collect_trace=True)
-    diverged = False
-    try:
-        result = machine.run(program, inp)
-    except FuelExhausted:
-        diverged = True
-        result = None
+    machine = Machine(collect_trace=True)
+    result = machine.run(program, inp)
     for entry in machine.trace:
         label = RULE_LABELS[entry.rule]
         line = f"{entry.step:>5}  rule {entry.rule} ({label:<6})  {pretty(entry.f)} @ {pretty(entry.z)}"
@@ -99,18 +81,13 @@ def trace(file: Path, input_file: Path | None, fuel: int) -> None:
         else:
             line += f"  -> {pretty(entry.result)}"
         click.echo(line)
-    if diverged:
-        click.echo(f"diverged after {machine.steps} steps (fuel exhausted)", err=True)
-        sys.exit(1)
     click.echo(f"result: {pretty(result)}  ({machine.steps} steps)")
 
 
 @cli.command("selfcheck")
-@click.option("--fuel", default=100_000, show_default=True, type=int,
-              help="Fuel bound per corpus case.")
-def selfcheck_cmd(fuel: int) -> None:
+def selfcheck_cmd() -> None:
     """Differential selfcheck: explicit machine vs recursive oracle on a corpus."""
-    failures = selfcheck(fuel)
+    failures = selfcheck()
     total = len(CORPUS)
     if failures:
         for failure in failures:

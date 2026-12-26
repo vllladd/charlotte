@@ -1,4 +1,6 @@
-"""Naive recursive evaluator: the permanent oracle. Fuel-bounded; strict."""
+"""Naive recursive evaluator: the permanent oracle. Strict, with no step
+limit: a non-terminating program simply does not halt.
+"""
 
 from __future__ import annotations
 
@@ -17,10 +19,6 @@ from .values import (
     String,
     decimal,
 )
-
-
-class FuelExhausted(Exception):
-    """The fuel bound was reached; the program is treated as diverging."""
 
 
 def parse_e(f: String) -> tuple[String, String] | None:
@@ -54,14 +52,10 @@ def parse_e(f: String) -> tuple[String, String] | None:
 
 
 class Evaluator:
-    def __init__(self, fuel: int) -> None:
-        self.fuel = fuel
+    def __init__(self) -> None:
         self.steps = 0
 
     def call(self, f: String, z: String) -> String:
-        if self.fuel <= 0:
-            raise FuelExhausted("fuel exhausted")
-        self.fuel -= 1
         self.steps += 1
 
         if not f:
@@ -102,5 +96,5 @@ class Evaluator:
         return f + z  # rule 9
 
 
-def run(program: String, input: String, fuel: int) -> String:
-    return Evaluator(fuel).call(program, input)
+def run(program: String, input: String) -> String:
+    return Evaluator().call(program, input)

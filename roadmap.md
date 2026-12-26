@@ -21,13 +21,13 @@ examples/
 
 ### Step 1 — Scaffold + naive evaluator + CLI
 **Goal:** a complete (slow) implementation of the language semantics.
-**Work:** char = Python `int` (unbounded), string = `tuple[int]`; preprocessing (strip space/tab/CR/LF, `.`→`0`); all nine rules including malformed-`e` fallback; canonical `e`-parse (digits to first `|`, no leading zeros, `n ≤ remaining`); recursive evaluator with a **fuel** bound; CLI `run FILE --input STR --fuel N`; divergence → "no output".
+**Work:** char = Python `int` (unbounded), string = `tuple[int]`; preprocessing (strip space/tab/CR/LF, `.`→`0`); all nine rules including malformed-`e` fallback; canonical `e`-parse (digits to first `|`, no leading zeros, `n ≤ remaining`); recursive evaluator; CLI `run FILE --input FILE`. No fuel or step limits: a non-terminating program simply does not halt (or runs out of memory), and output is produced only when the program halts.
 **Working state:** you can run *any* program. Empty program = `cat`; `a`,`b`,`c`,`d`,`e`,`f`,`g`,`h` all behave per spec.
 **Done when:** golden tests for every rule + malformed-`e` cases (no digits, no pipe, leading zeros, `n` too big) pass; `cat`, `g` emptiness, `e0|` self-application verified.
 
 ### Step 2 — Explicit machine + observability + test harness
 **Goal:** robustness and debuggability; remove recursion-limit risk.
-**Work:** refactor to an explicit stack-based reduction machine (fuel, step count, reduction trace); pretty-printer for char strings; `trace` and `selfcheck` commands; conformance suite + property tests (determinism, `e`-parse uniqueness, `g`/`h` laws, `""`=I, `"b"`=K "").
+**Work:** refactor to an explicit stack-based reduction machine (step count, reduction trace); pretty-printer for char strings; `trace` and `selfcheck` commands; conformance suite + property tests (determinism, `e`-parse uniqueness, `g`/`h` laws, `""`=I, `"b"`=K "").
 **Working state:** `esolang trace prog.txt` shows each reduction; deep SKI terms no longer crash.
 **Done when:** machine is behaviorally identical to Step 1 on the whole suite; trace is readable.
 
@@ -52,7 +52,7 @@ examples/
 **Work:** the enumeration generator + `str_match` (raw→SKI); `head`/`tail`/`length`/`reverse`/`append` on SKI; thunk discipline (every branch/lazy cell takes `F`) and the F-table / `Z` for recursion. **Write `spec/blessed-encodings.md` + `.json`**: exact spellings of `nil`, `cons`, `append`, `str_match`, numerals, thunks, and the generator's enumeration order — machine-readable, versioned.
 **Working state:** `reverse`, `length`, etc. work on **tiny** inputs (len ≤ 2, small chars) via honest enumeration.
 **Done when:** IO-complete on tiny inputs; the appendix pins every string the optimizer will later need to reproduce.
-**Note:** enumeration is astronomically slow — keep these tests tiny and fuel-bounded; the fast path (Phase D) removes the cost.
+**Note:** enumeration is astronomically slow — keep these tests tiny; the fast path (Phase D) removes the cost.
 
 ---
 

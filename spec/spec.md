@@ -157,7 +157,7 @@ Since the length of the source code is linearly proportional to other (practical
 * `"g"` is the emptiness test
 * `"e0|"` is self‑application (`S I I`)
 * The empty program is cat
-* A non‑terminating program has no output
+* A non-terminating program does not halt, and therefore produces no output: output is produced only when the program halts
 * In rule for `e`, it doesn't matter whether we evaluate `x z` before `y z`, since it doesn't affect the halting behavior of a program
 * Char encoding is `"e2|bh".repeat(n) ++ "b."`, i.e. `O(char value)` — exponential in the number of digits of the literal. The actual implementation should encode it in binary in the source and iterate `h` that many times at runtime using SKI functionalities, and the interpreter should notice the pattern and optimize it away, so that we have constant time per char
 * Related to strictness: Every if/match branch in the SKI encoding and every lazy list cell in the SKI encoding needs an explicit thunk taking `F`; but that's a constant factor

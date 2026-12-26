@@ -1,4 +1,4 @@
-"""CLI golden tests: run/trace FILE --input FILE --fuel N, and selfcheck."""
+"""CLI golden tests: run/trace FILE --input FILE, and selfcheck."""
 
 from click.testing import CliRunner
 
@@ -39,12 +39,6 @@ def test_cli_g_emptiness(tmp_path):
     assert invoke(tmp_path, "g", input_text="x").stdout == ""
 
 
-def test_cli_divergence_has_no_output(tmp_path):
-    result = invoke(tmp_path, "e0|", "--fuel", "200", input_text="e0|")
-    assert result.exit_code == 1
-    assert result.stdout == ""
-
-
 def test_cli_invalid_source(tmp_path):
     result = invoke(tmp_path, "A")
     assert result.exit_code != 0
@@ -73,13 +67,6 @@ def test_cli_trace_shows_reductions(tmp_path):
     assert "rule 1" in result.stdout
     assert 'result: "hi"' in result.stdout
     assert "4 steps" in result.stdout
-
-
-def test_cli_trace_divergence(tmp_path):
-    result = invoke(tmp_path, "e0|", "--fuel", "50", input_text="e0|", command="trace")
-    assert result.exit_code == 1
-    assert "rule 5" in result.stdout
-    assert "diverged after 50 steps" in result.stderr
 
 
 def test_cli_trace_pretty_prints_char_zero(tmp_path):

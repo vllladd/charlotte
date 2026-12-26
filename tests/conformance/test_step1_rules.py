@@ -2,13 +2,12 @@
 
 Every test runs twice: against the recursive oracle (Step A.1) and against
 the explicit stack machine (Step A.2), which must be behaviorally identical.
+All test programs halt.
 """
 
 import pytest
 
-from src.core import FuelExhausted, SourceError, from_str, parse_e, preprocess, run, run_machine
-
-FUEL = 100_000
+from src.core import SourceError, from_str, parse_e, preprocess, run, run_machine
 
 ENGINES = {"oracle": run, "machine": run_machine}
 
@@ -27,7 +26,7 @@ def raw(text: str):
 
 
 def call(f: str, z: str):
-    return run(prog(f), raw(z), FUEL)
+    return run(prog(f), raw(z))
 
 
 SAMPLE_Z = ["", "a", "b", "hi", "e0|", "1|bb"]
@@ -133,14 +132,14 @@ def test_rule_e_zero_x_nonempty_y():
 
 
 def test_rule_e_char_construction():
-    assert run(prog("e2|bhb."), (), FUEL) == (1,)
-    assert run(prog("e2|bhe2|bhb."), (), FUEL) == (2,)
-    assert run(prog("e2|bh" * 3 + "b."), (), FUEL) == (3,)
+    assert run(prog("e2|bhb."), ()) == (1,)
+    assert run(prog("e2|bhe2|bhb."), ()) == (2,)
+    assert run(prog("e2|bh" * 3 + "b."), ()) == (3,)
 
 
 def test_rule_e_call_wrapper():
     # en|b{f}b{z} calls f with z: "h" applied to "\x01" gives "\x02"
-    assert run(prog("e2|bhe2|bhb."), raw("ignored"), FUEL) == (2,)
+    assert run(prog("e2|bhe2|bhb."), raw("ignored")) == (2,)
     assert call("e2|bab", "z") == raw("b")
 
 
@@ -196,7 +195,7 @@ def test_rule_f_only_exact_single_char():
 def test_rule_g_emptiness():
     assert call("g", "") == raw("a")
     assert call("g", "a") == ()
-    assert run(prog("g"), (0,), FUEL) == ()
+    assert run(prog("g"), (0,)) == ()
 
 
 @pytest.mark.parametrize(
@@ -211,7 +210,7 @@ def test_rule_g(x, z, equal):
 
 
 def test_rule_h_increments_all_chars_unbounded():
-    assert run(prog("h"), (0, 97, 0x10FFFF), FUEL) == (1, 98, 0x110000)
+    assert run(prog("h"), (0, 97, 0x10FFFF)) == (1, 98, 0x110000)
 
 
 def test_rule_h_on_empty():
@@ -232,32 +231,10 @@ def test_rule_9_concatenation(f):
 
 @pytest.mark.parametrize("z", SAMPLE_Z)
 def test_empty_program_is_cat(z):
-    assert run(preprocess(""), raw(z), FUEL) == raw(z)
-    assert run(preprocess(" \t\r\n"), raw(z), FUEL) == raw(z)
-
-
-# --- fuel, divergence, strictness ----------------------------------------------
-
-
-def test_fuel_counts_calls():
-    assert run(prog("a"), (), 1) == raw("b")
-    with pytest.raises(FuelExhausted):
-        run(prog("a"), (), 0)
-
-
-def test_divergence_omega():
-    # ("e0|")("e0|") = S I I (S I I) = omega
-    with pytest.raises(FuelExhausted):
-        run(prog("e0|"), prog("e0|"), 500)
-
-
-def test_strictness_second_argument_must_not_be_skipped():
-    # S (K "") omega-style: x z = "" ignores its argument, but y z diverges,
-    # so the whole call must diverge even though the result would be "".
-    with pytest.raises(FuelExhausted):
-        run(prog("e1|be0|"), prog("e0|"), 500)
+    assert run(preprocess(""), raw(z)) == raw(z)
+    assert run(preprocess(" \t\r\n"), raw(z)) == raw(z)
 
 
 def test_deep_but_terminating_term():
-    # char 200 via 200 nested h-calls: recursion must survive within fuel
-    assert run(prog("e2|bh" * 200 + "b."), (), FUEL) == (200,)
+    # char 200 via 200 nested h-calls
+    assert run(prog("e2|bh" * 200 + "b."), ()) == (200,)

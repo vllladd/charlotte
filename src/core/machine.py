@@ -1,13 +1,13 @@
 """Explicit stack-based reduction machine. Behaviorally identical to the
 recursive oracle in eval.py, but with no host recursion: deep SKI terms are
-limited only by fuel. Optionally records a reduction trace.
+limited only by memory. Optionally records a reduction trace.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .eval import FuelExhausted, parse_e
+from .eval import parse_e
 from .values import A, B, C, D, E, F, G, H, PIPE, String, decimal
 
 RULE_LABELS = {
@@ -61,8 +61,7 @@ def reduce_simple(f: String, z: String) -> tuple[int, String]:
 
 
 class Machine:
-    def __init__(self, fuel: int, collect_trace: bool = False) -> None:
-        self.fuel = fuel
+    def __init__(self, collect_trace: bool = False) -> None:
         self.collect_trace = collect_trace
         self.steps = 0
         self.trace: list[TraceEntry] = []
@@ -75,9 +74,6 @@ class Machine:
         stack: list[tuple] = []
         f, z = program, input
         while True:
-            if self.fuel <= 0:
-                raise FuelExhausted("fuel exhausted")
-            self.fuel -= 1
             self.steps += 1
 
             if f and f[0] == E:
@@ -106,5 +102,5 @@ class Machine:
                 return result
 
 
-def run_machine(program: String, input: String, fuel: int) -> String:
-    return Machine(fuel).run(program, input)
+def run_machine(program: String, input: String) -> String:
+    return Machine().run(program, input)
