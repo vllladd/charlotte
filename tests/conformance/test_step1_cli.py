@@ -5,6 +5,14 @@ from click.testing import CliRunner
 from src.cli.main import cli
 
 
+def make_runner() -> CliRunner:
+    try:
+        return CliRunner(mix_stderr=False)
+    except TypeError:
+        # click >= 8.2 removed mix_stderr and always captures stderr separately.
+        return CliRunner()
+
+
 def invoke(tmp_path, source, *args, input_text=None, command="run"):
     file = tmp_path / "prog.txt"
     file.write_text(source, encoding="utf-8")
@@ -13,7 +21,7 @@ def invoke(tmp_path, source, *args, input_text=None, command="run"):
         inp = tmp_path / "input.txt"
         inp.write_text(input_text, encoding="utf-8")
         argv += ["--input", str(inp)]
-    return CliRunner().invoke(cli, argv)
+    return make_runner().invoke(cli, argv)
 
 
 def test_cli_cat(tmp_path):
