@@ -55,10 +55,52 @@ esolang run lib/concat_hostile.txt   # -> abhe
 Library functions operate on raw values (tuples of chars); `to_source` renders
 a source-spellable value back to program text.
 
+## Bootstrapping library (Step B.2)
+
+Pure SKI data structures and the easy conversion direction (`src/lib/ski.py`),
+generated host-side and validated against the oracle. A small bracket
+abstraction turns lambda terms into exact SKI strings; the exact spellings are
+not yet normative (the blessed appendix is frozen in Step B.3).
+
+Data (function values awaiting arguments):
+
+- `church(n)` — Church numeral `lambda f x. f^n x` (`church(0)` = K I,
+  `church(1)` = I).
+- `nil()` = `"a"` (K); `cons(x, xs)` — the pair `lambda f. f x xs`
+  = `S (S I (K x)) (K xs)`; `ski_list(chars)` builds the nested cons/nil value.
+- `true()` = K, `false()` = K I; `fst()`/`snd()` are the pair projections,
+  `head(l)`/`tail(l)` extract a cons cell's head/tail.
+
+Natural-number operations (function values):
+
+- `succ()` = `S (S (K S) K)` = `"de2|bca"`; `pred()` — predecessor via the
+  pair-stepping fold (`pred 0 = 0`).
+- `nat_match()` — `lambda n z s. z if n = 0 else s (pred n)`, built strict-safe
+  as a pair-stepping fold (no diverging branch is skipped).
+
+Conversions and discrimination (constant-function programs; run to get a raw
+result):
+
+- `char_to_raw(n)` — Church `n` to the raw single-char string `(n,)` via
+  `h`-iteration on char 0.
+- `list_to_raw(chars)` — the SKI-list->raw fold: extract each Church head with
+  the pair selector, convert via `char_to_raw`, and right-fold with the
+  `"e1|bb"` concat construction (runtime concat of computed results), starting
+  at `empty()`.
+- `discriminate(s)` — branches on emptiness using the spec's `a`-trick
+  (`a s = "b" ++ s`) plus a K/K-I distinguisher: run -> `"a"` if `s` is empty,
+  `""` otherwise.
+
+`apply(f, args)` is the multi-argument call wrapper (`apply(f, [z])` is the B.1
+`call(f, z)`); `i()`, `k(x)`, `s(x, y)` spell the SKI combinators.
+
+
 Tests: `python -m pytest` — conformance goldens for every rule run through
 **both** engines, property tests (determinism, `e`-parse uniqueness, `g`/`h`
 laws, `""`=I, `"b"`=K `""`), and differential tests (machine vs oracle on the
-corpus and on random SKI terms, and the Step B.1 char/call/concat/empty recipes
-against the oracle). All test programs halt by construction; non-terminating
-programs are never run.
+corpus and on random SKI terms, the Step B.1 char/call/concat/empty recipes
+against the oracle, and the Step B.2 SKI data/nat-ops/conversions against the
+oracle: Church round-trip, succ/pred/match laws, list->raw round-trip, and
+"a"-vs-empty discrimination). All test programs halt by construction;
+non-terminating programs are never run.
 
