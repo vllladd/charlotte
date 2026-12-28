@@ -50,9 +50,18 @@ examples/
 ### Step 3 — raw→SKI + string ops + strictness discipline; **freeze the blessed appendix**
 **Goal:** the IO-completeness milestone, and a *normative* encoding spec.
 **Work:** the enumeration generator + `str_match` (raw→SKI); `head`/`tail`/`length`/`reverse`/`append` on SKI; thunk discipline (every branch/lazy cell takes `F`) and the F-table / `Z` for recursion. **Write `spec/blessed-encodings.md` + `.json`**: exact spellings of `nil`, `cons`, `append`, `str_match`, numerals, thunks, and the generator's enumeration order — machine-readable, versioned.
-**Working state:** `reverse`, `length`, etc. work on **tiny** inputs (len ≤ 2, small chars) via honest enumeration.
-**Done when:** IO-complete on tiny inputs; the appendix pins every string the optimizer will later need to reproduce.
-**Note:** enumeration is astronomically slow — keep these tests tiny; the fast path (Phase D) removes the cost.
+**Working state:** implemented in `src/lib/b3.py`. `append`, `length`, `reverse`,
+recursive `list_to_raw`, bounded candidate generation, and the `str_match` search
+are pure SKI terms using the shared F-table and F-accepting branch thunks.
+`str_match()` has signature `F -> raw string -> SKI list`; its entire search is
+performed by the object-language term, not by a host-side loop. The exact terms,
+F-table indices, enumeration order, and representative output strings are frozen
+in `spec/blessed-encodings.md` and `.json`.
+
+**Done when:** IO-complete on tiny inputs; the appendix pins every string the
+optimizer will later need to reproduce. **Completed for this checkout.**
+**Note:** enumeration is astronomically slow — keep these tests tiny; the fast
+path (Phase D) removes the cost.
 
 ---
 

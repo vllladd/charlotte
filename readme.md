@@ -98,8 +98,48 @@ result):
 `call(f, z)`); `i()`, `k(x)`, `s(x, y)` spell the SKI combinators.
 
 
-Tests: `python -m pytest` — conformance goldens for every rule run through
-**both** engines, property tests (determinism, `e`-parse uniqueness, `g`/`h`
+
+## Bootstrapping library (Step B.3)
+
+The B.3 library in `src/lib/b3.py` adds strictness-safe recursive SKI list
+operations and the pure-SKI raw-to-SKI converter. Every global receives the
+shared F table first; `standard_f_table()` returns the versioned table.
+
+- `ski_append(xs, ys)`, `ski_length(xs)`, and `ski_reverse(xs)` run the
+  recursive SKI functions on encoded lists.
+- `list_to_raw_function()` is the recursive SKI conversion from an arbitrary
+  encoded list to a raw string.
+- `str_match()` returns an SKI term with signature `F -> raw string -> SKI
+  list`. Its stage enumerator, candidate conversion, equality check, and
+  recursive search all execute inside the esolang. It does not call a Python
+  search loop. `run_str_match(raw)` is only a convenience wrapper that runs
+  this term through the reference evaluator.
+- `enumerate_strings()` exposes the deterministic first-occurrence order
+  for diagnostics: increasing `max(length, max(character))`, then length
+  and lexicographic order within each stage. `enumerate_ski_lists()` exposes
+  the exact candidate encodings and advances stages with the same SKI
+  successor term used by `str_match`; this matters because `g` compares
+  exact strings, not merely extensionally equivalent Church numerals.
+- `spec/blessed-encodings.md` and `.json` freeze the exact terms, F-table
+  indices, enumeration order, and sample `str_match` result spellings.
+
+Example:
+
+```python
+from src.core import run
+from src.lib import apply, standard_f_table, str_match, ski_to_raw
+
+encoded = run(apply(str_match(), [standard_f_table(), (0, 1)]), ())
+assert ski_to_raw(encoded) == (0, 1)
+```
+
+The converter is intentionally exhaustive and suitable only for tiny inputs;
+its pure-SKI implementation is the reference that later fast paths must
+reproduce exactly.
+
+Install the test extra with `pip install -e '.[test]'`, then run
+`python -m pytest`. The suite includes conformance goldens for every rule run
+through **both** engines, property tests (determinism, `e`-parse uniqueness, `g`/`h`
 laws, `""`=I, `"b"`=K `""`), and differential tests (machine vs oracle on the
 corpus and on random SKI terms, the Step B.1 char/call/concat/empty recipes
 against the oracle, and the Step B.2 SKI data/nat-ops/conversions against the
