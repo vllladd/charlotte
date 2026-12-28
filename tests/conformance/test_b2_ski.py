@@ -115,29 +115,54 @@ def test_nil_is_k():
     assert nil() == raw("a")
 
 
-def test_cons_spelling():
-    # cons x xs = S (S I (K x)) (K xs)
-    assert cons(raw("x"), raw("y")) == s(s(i(), k(raw("x"))), k(raw("y")))
+def cell(x, xs):
+    """The concrete cons cell value: the pair lambda f. f x xs."""
+    return s(s(i(), k(x)), k(xs))
+
+
+def test_cons_is_a_standalone_term():
+    # cons = lambda x xs f. f x xs: applying it to x and xs yields the pair.
+    assert run(apply(cons(), [raw("x"), raw("y")]), ()) == cell(raw("x"), raw("y"))
+    assert run(apply(cons(), [raw("x"), raw("y"), raw("a")]), ()) == raw("x")
+    assert run(apply(cons(), [raw("x"), raw("y"), k(i())]), ()) == raw("y")
 
 
 def test_cons_pair_selectors():
-    cell = cons(raw("hi"), raw("yo"))
-    assert run(apply(cell, [raw("a")]), ()) == raw("hi")  # fst: p K
-    assert run(apply(cell, [k(i())]), ()) == raw("yo")  # snd: p (K I)
+    c = cell(raw("hi"), raw("yo"))
+    assert run(apply(c, [raw("a")]), ()) == raw("hi")  # fst: p K
+    assert run(apply(c, [k(i())]), ()) == raw("yo")  # snd: p (K I)
 
 
 def test_head_tail_on_ski_list():
     l = ski_list([3, 1, 2])
-    h = run(head(l), ())
+    h = run(apply(head(), [l]), ())
     assert run(apply(h, [H, ZERO]), ()) == (3,)
-    t = run(tail(l), ())
-    assert t == cons(church(1), cons(church(2), nil()))
+    t = run(apply(tail(), [l]), ())
+    assert t == cell(church(1), cell(church(2), nil()))
+
+
+def test_head_tail_as_arguments_to_other_terms():
+    # head/tail are function values, so another SKI term can take them as
+    # arguments: church(2) tail l iterates tail twice.
+    l = ski_list([3, 1, 2])
+    t2 = run(apply(church(2), [tail(), l]), ())
+    assert t2 == cell(church(2), nil())
+    hv = run(apply(head(), [t2]), ())
+    assert run(apply(hv, [H, ZERO]), ()) == (2,)
+
+
+def test_cons_as_argument_to_other_term():
+    # Pass cons through I, then use the result to build a cell.
+    c = run(apply(i(), [cons()]), ())
+    built = run(apply(c, [raw("hi"), raw("yo")]), ())
+    assert built == cell(raw("hi"), raw("yo"))
+    assert run(apply(head(), [built]), ()) == raw("hi")
 
 
 def test_fst_snd_values():
-    cell = cons(raw("hi"), raw("yo"))
-    assert run(apply(fst(), [cell]), ()) == raw("hi")
-    assert run(apply(snd(), [cell]), ()) == raw("yo")
+    c = cell(raw("hi"), raw("yo"))
+    assert run(apply(fst(), [c]), ()) == raw("hi")
+    assert run(apply(snd(), [c]), ()) == raw("yo")
 
 
 # --- booleans ----------------------------------------------------------------
@@ -221,9 +246,9 @@ def test_list_to_raw_matches_manual_from_ski_data():
     manual = []
     cur = l
     for _ in chars:
-        h = run(head(cur), ())
+        h = run(apply(head(), [cur]), ())
         manual.append(run(apply(h, [H, ZERO]), ())[0])
-        cur = run(tail(cur), ())
+        cur = run(apply(tail(), [cur]), ())
     assert tuple(manual) == tuple(chars)
     assert run(list_to_raw(chars), ()) == tuple(manual)
 

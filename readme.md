@@ -66,10 +66,13 @@ Data (function values awaiting arguments):
 
 - `church(n)` — Church numeral `lambda f x. f^n x` (`church(0)` = K I,
   `church(1)` = I).
-- `nil()` = `"a"` (K); `cons(x, xs)` — the pair `lambda f. f x xs`
-  = `S (S I (K x)) (K xs)`; `ski_list(chars)` builds the nested cons/nil value.
-- `true()` = K, `false()` = K I; `fst()`/`snd()` are the pair projections,
-  `head(l)`/`tail(l)` extract a cons cell's head/tail.
+- `nil()` = `"a"` (K); `cons()` — the standalone term `lambda x xs f. f x xs`
+  (applying it to `x` and `xs` yields the pair `S (S I (K x)) (K xs)`);
+  `ski_list(chars)` builds the nested cons/nil value.
+- `true()` = K, `false()` = K I; `fst()`/`snd()` are the pair projections;
+  `head()`/`tail()` are the standalone list selectors `lambda l. l K` /
+  `lambda l. l (K I)` (spelled like `fst()`/`snd()`). All of these are function
+  values, so they can be passed as arguments to other SKI terms.
 
 Natural-number operations (function values):
 

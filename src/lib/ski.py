@@ -177,8 +177,18 @@ def nil() -> String:
     return K
 
 
-def cons(x: String, xs: String) -> String:
-    """A cons cell: the pair lambda f. f x xs = S (S I (K x)) (K xs)."""
+def cons() -> String:
+    """Standalone cons term lambda x xs f. f x xs, as an SKI function value.
+
+    Takes no host-side arguments, so it can itself be passed as an argument
+    to another SKI term. Applying it to x and xs yields the concrete pair
+    ``_cell(x, xs)``.
+    """
+    return _emit(_lam(["x", "xs"], _pair(_var("x"), _var("xs"))))
+
+
+def _cell(x: String, xs: String) -> String:
+    """Concrete cons cell value: the pair lambda f. f x xs = S (S I (K x)) (K xs)."""
     return _emit(_pair(_const(x), _const(xs)))
 
 
@@ -193,10 +203,10 @@ def false() -> String:
 
 
 def ski_list(chars: tuple[int, ...] | list[int]) -> String:
-    """Build the actual SKI list value cons(church(c1), cons(..., nil))."""
+    """Build the actual SKI list value: nested cons cells over nil."""
     t = nil()
     for c in reversed(chars):
-        t = cons(church(c), t)
+        t = _cell(church(c), t)
     return t
 
 
@@ -213,14 +223,24 @@ def snd() -> String:
     return _emit(_lam(["p"], _app(_var("p"), _const(k(i())))))
 
 
-def head(l: String) -> String:
-    """Program extracting the head Church numeral of a cons cell (l K)."""
-    return apply(l, [K])
+def head() -> String:
+    """Standalone head term lambda l. l K: extracts a cons cell's head.
+
+    A function value (the list selector is the first projection, so it is
+    spelled exactly like ``fst()``); it can be passed as an argument to
+    another SKI term.
+    """
+    return fst()
 
 
-def tail(l: String) -> String:
-    """Program extracting the tail of a cons cell (l (K I))."""
-    return apply(l, [k(i())])
+def tail() -> String:
+    """Standalone tail term lambda l. l (K I): extracts a cons cell's tail.
+
+    A function value (the list selector is the second projection, so it is
+    spelled exactly like ``snd()``); it can be passed as an argument to
+    another SKI term.
+    """
+    return snd()
 
 
 # --- natural-number operations -----------------------------------------------
@@ -326,7 +346,7 @@ def list_to_raw(chars: tuple[int, ...] | list[int]) -> String:
     subs: list[String] = [nil()]
     cur = nil()
     for c in reversed(chars):
-        cur = cons(church(c), cur)
+        cur = _cell(church(c), cur)
         subs.append(cur)
     subs.reverse()  # subs[i] is the i-th tail; subs[0] is the full list
     parts = [apply(subs[i], [K, _H, _ZERO_CHAR]) for i in range(len(chars))]
